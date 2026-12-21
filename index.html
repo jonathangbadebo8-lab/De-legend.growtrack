@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#3B0A1E" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="GrowTrack" />
+<title>GrowTrack</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
+
+<style>
+  :root{
+    --wine-deep:#2A0616;
+    --wine:#3B0A1E;
+    --wine-mid:#5C0F2E;
+    --gold:#F5C542;
+    --gold-light:#FFE28A;
+    --glass:rgba(255,255,255,0.06);
+    --glass-border:rgba(245,197,66,0.35);
+    --text:#FFF6E5;
+    --muted:#D9B9A8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:linear-gradient(160deg,var(--wine-deep) 0%,var(--wine) 45%,var(--wine-mid) 100%);
+    background-attachment:fixed;
+    color:var(--text);
+    min-height:100vh;
+    padding-top:84px;
+    padding-bottom:40px;
+  }
+  .topnav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    display:flex;justify-content:center;gap:6px;
+    padding:10px 12px;
+    background:rgba(42,6,22,0.55);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    border-bottom:1px solid var(--glass-border);
+    box-shadow:0 8px 32px rgba(0,0,0,0.45);
+  }
+  .topnav .navbtn{
+    flex:1;max-width:110px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:8px 4px;border-radius:14px;
+    color:var(--muted);font-size:11px;font-weight:600;
+    cursor:pointer;border:1px solid transparent;
+    transition:all .25s ease;
+  }
+  .topnav .navbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;}
+  .topnav .navbtn.active{
+    color:#2A0616;
+    background:linear-gradient(135deg,var(--gold),var(--gold-light));
+    border-color:rgba(255,255,255,0.4);
+    box-shadow:0 0 18px rgba(245,197,66,0.55);
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px;}
+  .page{display:none;animation:fade .3s ease;}
+  .page.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1,h2,h3{margin:0;}
+  .grad-text{
+    background:linear-gradient(90deg,var(--gold),var(--gold-light),#fff3c4);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .header{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px;}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:.3px;}
+  .logo svg{width:30px;height:30px;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:50%;
+    display:grid;place-items:center;
+    background:var(--glass);border:1px solid var(--glass-border);
+    color:var(--gold);cursor:pointer;
+  }
+  .icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;}
+  .ring-wrap{display:flex;flex-direction:column;align-items:center;margin:22px 0 8px;}
+  .ring-holder{position:relative;width:190px;height:190px;}
+  .ring-holder svg{transform:rotate(-90deg);}
+  .ring-bg{stroke:rgba(255,255,255,0.08);}
+  .ring-fg{
+    stroke:url(#goldGrad);
+    stroke-linecap:round;
+    transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1);
+    filter:drop-shadow(0 0 8px rgba(245,197,66,0.7));
+  }
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring-score{font-size:42px;font-weight:800;line-height:1;}
+  .ring-label{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:4px;}
+  .level-pill{
+    margin-top:10px;padding:6px 16px;border-radius:999px;font-size:12px;font-weight:700;
+    background:linear-gradient(135deg,rgba(245,197,66,.18),rgba(255,226,138,.08));
+    border:1px solid var(--glass-border);color:var(--gold-light);
+  }
+  .card{
+    background:linear-gradient(160deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02));
+    border:1px solid var(--glass-border);
+    border-radius:20px;padding:16px;
+    box-shadow:0 0 22px rgba(245,197,66,0.08), inset 0 1px 0 rgba(255,255,255,0.08);
+    backdrop-filter:blur(6px);
+  }
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0;}
+  .stat-card{
+    background:linear-gradient(160deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02));
+    border:1px solid var(--glass-border);
+    border-radius:18px;padding:12px 8px;text-align:center;
+    cursor:pointer;transition:transform .2s;
+  }
+  .stat-card:active{transform:scale(.96);}
+  .stat-card .ic{font-size:22px;}
+  .stat-card .name{font-size:11px;color:var(--gold-light);font-weight:700;margin-top:4px;}
+  .stat-card .val{font-size:13px;color:var(--muted);margin-top:2px;}
+  .bar{height:5px;border-radius:3px;background:rgba(255,255,255,0.1);margin-top:8px;overflow:hidden;}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-light));border-radius:3px;}
+  .verse-card{margin-top:6px;}
+  .verse-card .quote{font-style:italic;font-size:15px;line-height:1.5;}
+  .verse-card .ref{margin-top:8px;font-size:12px;color:var(--gold-light);font-weight:600;}
+  .section-title{font-size:16px;font-weight:800;margin:22px 0 10px;}
+  label{display:block;font-size:12px;color:var(--gold-light);font-weight:600;margin:12px 0 5px;}
+  input,select,textarea{
+    width:100%;padding:11px 12px;border-radius:12px;
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--glass-border);
+    color:var(--text);font-size:14px;font-family:inherit;outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--gold);}
+  textarea{resize:vertical;min-height:60px;}
+  .btn{
+    width:100%;padding:14px;border:none;border-radius:14px;
+    font-weight:800;font-size:15px;cursor:pointer;margin-top:16px;
+    background:linear-gradient(135deg,var(--gold),var(--gold-light));
+    color:#2A0616;
+    box-shadow:0 0 22px rgba(245,197,66,0.4);
+    transition:transform .15s;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn.ghost{background:transparent;border:1px solid var(--glass-border);color:var(--gold-light);box-shadow:none;}
+  .row{display:flex;gap:10px;}
+  .row>*{flex:1;}
+  .log-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px;border-radius:14px;margin-bottom:8px;
+    background:rgba(255,255,255,0.05);border:1px solid rgba(245,197,66,.15);
+    font-size:13px;
+  }
+  .log-item .meta{color:var(--muted);font-size:11px;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px;}
+  .cal-cell{
+    aspect-ratio:1;border-radius:9px;display:grid;place-items:center;
+    font-size:11px;background:rgba(255,255,255,0.04);color:var(--muted);
+  }
+  .cal-cell.active{background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#2A0616;font-weight:800;}
+  .cal-cell.today{outline:1px solid var(--gold);}
+  .toast{
+    position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(120px);
+    background:linear-gradient(135deg,var(--gold),var(--gold-light));
+    color:#2A0616;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px;
+    z-index:200;transition:transform .35s cubic-bezier(.4,0,.2,1);
+    box-shadow:0 6px 24px rgba(245,197,66,.5);
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .muted{color:var(--muted);font-size:13px;}
+  .reminder{
+    position:fixed;bottom:26px;left:16px;right:16px;z-index:150;
+    background:linear-gradient(135deg,var(--gold),var(--gold-light));
+    color:#2A0616;padding:14px 16px;border-radius:16px;
+    font-weight:700;font-size:13px;
+    box-shadow:0 6px 24px rgba(245,197,66,.5);
+    display:none;align-items:center;justify-content:space-between;gap:10px;
+    animation:fade .4s ease;
+  }
+  .reminder.show{display:flex;}
+  .reminder button{
+    background:#2A0616;color:var(--gold-light);border:none;
+    padding:8px 14px;border-radius:10px;font-weight:700;font-size:12px;flex-shrink:0;
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="navbtn active" data-page="home">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+    <span>Home</span>
+  </div>
+  <div class="navbtn" data-page="word">
+    <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>
+    <span>Word</span>
+  </div>
+  <div class="navbtn" data-page="prayer">
+    <svg viewBox="0 0 24 24"><path d="M12 3v18M5 12h14"/></svg>
+    <span>Prayer</span>
+  </div>
+  <div class="navbtn" data-page="evang">
+    <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>
+    <span>Share</span>
+  </div>
+  <div class="navbtn" data-page="profile">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    <span>Profile</span>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- HOME -->
+  <section class="page active" id="page-home">
+    <div class="header">
+      <div class="logo">
+        <svg viewBox="0 0 48 48">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F5C542"/>
+              <stop offset="100%" stop-color="#FFE28A"/>
+            </linearGradient>
+          </defs>
+          <path d="M24 6v14M17 13h14" stroke="url(#lg)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M8 30c6-3 12-3 16 0 4-3 10-3 16 0v10c-6-3-12-3-16 0-4-3-10-3-16 0z"
+                fill="none" stroke="url(#lg)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M24 16c2 3 3 5 2 8-1 2-3 2-4 0-1-3 0-5 2-8z" fill="url(#lg)"/>
+        </svg>
+        <span class="grad-text">GrowTrack</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <div class="icon-btn" title="Notifications">
+          <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        </div>
+        <div class="icon-btn" title="Profile" onclick="go('profile')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <h1 class="grad-text" style="font-size:34px;line-height:1.1;">Grow in Grace</h1>
+    <p class="muted" id="todayDate" style="margin:6px 0 0;"></p>
+
+    <div class="ring-wrap">
+      <div class="ring-holder">
+        <svg width="190" height="190" viewBox="0 0 190 190">
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F5C542"/>
+              <stop offset="100%" stop-color="#FFE28A"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="95" cy="95" r="80" fill="none" stroke-width="14"/>
+          <circle class="ring-fg" id="ringFg" cx="95" cy="95" r="80" fill="none" stroke-width="14"
+                  stroke-dasharray="502.65" stroke-dashoffset="502.65"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-score grad-text" id="ringScore">0</div>
+          <div class="ring-label">Growth Score</div>
+        </div>
+      </div>
+      <div class="level-pill" id="levelPill">Beginner</div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card" onclick="go('word')">
+        <div class="ic">📖</div>
+        <div class="name">Word</div>
+        <div class="val" id="homeWord">0 ch</div>
+        <div class="bar"><i id="homeWordBar" style="width:0%"></i></div>
+      </div>
+      <div class="stat-card" onclick="go('prayer')">
+        <div class="ic">🙏</div>
+        <div class="name">Prayer</div>
+        <div class="val" id="homePrayer">0 min</div>
+        <div class="bar"><i id="homePrayerBar" style="width:0%"></i></div>
+      </div>
+      <div class="stat-card" onclick="go('evang')">
+        <div class="ic">🔥</div>
+        <div class="name">Evangelism</div>
+        <div class="val" id="homeEvang">0 reached</div>
+        <div class="bar"><i id="homeEvangBar" style="width:0%"></i></div>
+      </div>
+    </div>
+
+    <div class="card verse-card">
+      <div class="section-title" style="margin:0 0 8px;">Verse of the Day</div>
+      <div class="quote" id="votdQuote">…</div>
+      <div class="ref" id="votdRef">—</div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title" style="margin:0 0 10px;">This Week</div>
+      <div id="weekGraph" style="display:flex;align-items:flex-end;gap:8px;height:80px;"></div>
+    </div>
+  </section>
+
+  <!-- WORD -->
+  <section class="page" id="page-word">
+    <h2 class="grad-text section-title" style="font-size:22px;margin-top:20px;">📖 The Word</h2>
+    <div class="card">
+      <label>Chapter / Passage read</label>
+      <input id="wChapter" placeholder="e.g. John 3" />
+      <label>Minutes</label>
+      <input id="wMinutes" type="number" min="0" placeholder="15" />
+      <label>1 key lesson</label>
+      <textarea id="wLesson" placeholder="What did God teach you?"></textarea>
+      <button class="btn" onclick="logWord()">Log Reading</button>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <div class="card" style="text-align:center;"><div class="muted">Chapters</div><div class="grad-text" style="font-size:24px;font-weight:800;" id="wTotalCh">0</div></div>
+      <div class="card" style="text-align:center;"><div class="muted">Minutes</div><div class="grad-text" style="font-size:24px;font-weight:800;" id="wTotalMin">0</div></div>
+      <div class="card" style="text-align:center;"><div class="muted">Streak</div><div class="grad-text" style="font-size:24px;font-weight:800;" id="wStreak">0</div></div>
+    </div>
+
+    <div class="section-title">Recent Readings</div>
+    <div id="wordLog"></div>
+  </section>
+
+  <!-- PRAYER -->
+  <section class="page" id="page-prayer">
+    <h2 class="grad-text section-title" style="font-size:22px;margin-top:20px;">🙏 Prayer</h2>
+    <div class="card">
+      <label>Prayer type</label>
+      <select id="pType">
+        <option>Thanksgiving</option>
+        <option>Intercession</option>
+        <option>Warfare</option>
+        <option>Worship</option>
+      </select>
+      <label>Timer</label>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="grad-text" id="pTimer" style="font-size:30px;font-weight:800;min-width:90px;">00:00</div>
+        <button class="btn ghost" style="margin:0;flex:1;" id="pStartBtn" onclick="toggleTimer()">Start</button>
+        <button class="btn ghost" style="margin:0;flex:1;" onclick="resetTimer()">Reset</button>
+      </div>
+      <label>Prayer points</label>
+      <textarea id="pPoints" placeholder="What are you praying for?"></textarea>
+      <button class="btn" onclick="logPrayer()">Save Prayer Time</button>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <div class="card" style="text-align:center;"><div class="muted">Total Hours</div><div class="grad-text" style="font-size:24px;font-weight:800;" id="pTotalH">0</div></div>
+      <div class="card" style="text-align:center;"><div class="muted">Streak</div><div class="grad-text" style="font-size:24px;font-weight:800;" id="pStreak">0</div></div>
+    </div>
+
+    <div class="section-title">Recent Prayer</div>
+    <div id="prayerLog"></div>
+  </section>
+
+  <!-- EVANGELISM -->
+  <section class="page" id="page-evang">
+    <h2 class="grad-text section-title" style="font-size:22px;margin-top:20px;">🔥 Evangelism</h2>
+    <div class="card">
+      <label>First name only</label>
+      <input id="eName" placeholder="e.g. Grace" />
+      <label>Where</label>
+      <input id="eWhere" placeholder="e.g. Campus, bus, market" />
+      <label>What you shared</label>
+      <textarea id="eShared" placeholder="e.g. John 3:16, testimony..."></textarea>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:14px;">
+        <input type="checkbox" id="eSaved" style="width:auto;" />
+        <span style="color:var(--text);font-weight:600;">Gave their life to Christ</span>
+      </label>
+      <button class="btn" onclick="logEvang()">Log Outreach</button>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <div class="card" style="text-align:center;"><div class="muted">Reached</div><div class="grad-text" style="font-size:24px;font-weight:800;" id="eReached">0</div></div>
+      <div class="card" style="text-align:center;"><div class="muted">Souls Won</div><div class="grad-text" style="font-size:24px;font-weight:800;" id="eSavedTotal">0</div></div>
+    </div>
+
+    <div class="section-title">Recent Outreach</div>
+    <div id="evangLog"></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="page" id="page-profile">
+    <h2 class="grad-text section-title" style="font-size:22px;margin-top:20px;">👤 Profile</h2>
+
+    <div class="card">
+      <div class="section-title" style="margin:0 0 10px;">Calendar</div>
+      <div class="cal-grid" id="calGrid"></div>
+      <p class="muted" style="margin-top:10px;font-size:11px;">Gold = a day you grew (Word, Prayer, or Evangelism logged).</p>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="section-title" style="margin:0 0 10px;">Daily Goals</div>
+      <label>Word (chapters/day)</label>
+      <input id="goalWord" type="number" min="1" value="1" onchange="saveGoals()" />
+      <label>Prayer (minutes/day)</label>
+      <input id="goalPrayer" type="number" min="1" value="15" onchange="saveGoals()" />
+      <label>Evangelism (people/day)</label>
+      <input id="goalEvang" type="number" min="0" value="1" onchange="saveGoals()" />
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="section-title" style="margin:0 0 6px;">Levels</div>
+      <p class="muted">Beginner → Growing → Faithful → Disciple → Soul Winner</p>
+      <p class="grad-text" style="font-weight:800;margin-top:8px;" id="profileLevel">Beginner</p>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="section-title" style="margin:0 0 10px;">Backup</div>
+      <p class="muted" style="font-size:12px;">Save a copy of your growth data, or restore from a backup file.</p>
+      <button class="btn" onclick="exportData()">Export Backup</button>
+      <button class="btn ghost" onclick="document.getElementById('importFile').click()">Import Backup</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none;" onchange="importData(event)" />
+    </div>
+
+    <button class="btn ghost" style="margin-top:20px;" onclick="resetAll()">Reset All Data</button>
+  </section>
+</div>
+
+<div class="reminder" id="reminder">
+  <span id="reminderText">🔥 You haven't logged today yet. Don't break your streak!</span>
+  <button onclick="dismissReminder()">Got it</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ PWA REGISTER ============ */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+
+/* ============ STORAGE ============ */
+const KEY = 'growtrack_v1';
+let state = load();
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.word && s.prayer && s.evang) return s;
+  }catch(e){}
+  return { word:[], prayer:[], evang:[], goals:{word:1,prayer:15,evang:1} };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* ============ NAV ============ */
+function go(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+  window.scrollTo({top:0,behavior:'smooth'});
+  renderAll();
+}
+document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>go(b.dataset.page));
+
+/* ============ HELPERS ============ */
+const todayStr = () => new Date().toISOString().slice(0,10);
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+function streakOf(list){
+  if(!list.length) return 0;
+  const days = [...new Set(list.map(x=>x.date))].sort().reverse();
+  const today = todayStr();
+  const yest = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  if(days[0]!==today && days[0]!==yest) return 0;
+  let cursor = days[0]===today ? new Date() : new Date(Date.now()-86400000);
+  const set = new Set(days);
+  let streak = 0;
+  while(set.has(cursor.toISOString().slice(0,10))){
+    streak++;
+    cursor = new Date(cursor.getTime()-86400000);
+  }
+  return streak;
+}
+function todaySum(list, field){
+  return list.filter(x=>x.date===todayStr()).reduce((a,b)=>a+(+b[field]||0),0);
+}
+
+/* ============ VERSES OF THE DAY ============ */
+const VERSES = [
+  {t:"But grow in the grace and knowledge of our Lord and Savior Jesus Christ.", r:"2 Peter 3:18"},
+  {t:"I can do all things through Christ who strengthens me.", r:"Philippians 4:13"},
+  {t:"Trust in the Lord with all your heart and lean not on your own understanding.", r:"Proverbs 3:5"},
+  {t:"The Lord is my shepherd; I shall not want.", r:"Psalm 23:1"},
+  {t:"Be strong and courageous. Do not be afraid.", r:"Joshua 1:9"},
+  {t:"Your word is a lamp to my feet and a light to my path.", r:"Psalm 119:105"},
+  {t:"Come to me, all who are weary, and I will give you rest.", r:"Matthew 11:28"},
+  {t:"For God so loved the world that he gave his only Son.", r:"John 3:16"},
+  {t:"The joy of the Lord is your strength.", r:"Nehemiah 8:10"},
+  {t:"Cast all your anxiety on him because he cares for you.", r:"1 Peter 5:7"},
+  {t:"Delight yourself in the Lord and he will give you the desires of your heart.", r:"Psalm 37:4"},
+  {t:"Be still, and know that I am God.", r:"Psalm 46:10"},
+  {t:"Faith is confidence in what we hope for and assurance about what we do not see.", r:"Hebrews 11:1"},
+  {t:"Let all that you do be done in love.", r:"1 Corinthians 16:14"},
+  {t:"The Lord is near to the brokenhearted.", r:"Psalm 34:18"},
+  {t:"Do not be anxious about tomorrow, for tomorrow will be anxious for itself.", r:"Matthew 6:34"},
+  {t:"I am the way, the truth, and the life.", r:"John 14:6"},
+  {t:"Rejoice always, pray continually, give thanks in all circumstances.", r:"1 Thessalonians 5:16-18"},
+  {t:"God is our refuge and strength, an ever-present help in trouble.", r:"Psalm 46:1"},
+  {t:"Ask and it will be given to you; seek and you will find.", r:"Matthew 7:7"},
+  {t:"The steadfast love of the Lord never ceases; his mercies are new every morning.", r:"Lamentations 3:22-23"},
+  {t:"Be kind to one another, tenderhearted, forgiving one another.", r:"Ephesians 4:32"},
+  {t:"Whatever you do, work at it with all your heart, as working for the Lord.", r:"Colossians 3:23"},
+  {t:"The Lord your God is with you, the Mighty Warrior who saves.", r:"Zephaniah 3:17"},
+  {t:"Let your light shine before others.", r:"Matthew 5:16"},
+  {t:"My grace is sufficient for you, for my power is made perfect in weakness.", r:"2 Corinthians 12:9"},
+  {t:"Taste and see that the Lord is good.", r:"Psalm 34:8"},
+  {t:"He who began a good work in you will carry it on to completion.", r:"Philippians 1:6"},
+  {t:"The Lord is my light and my salvation — whom shall I fear?", r:"Psalm 27:1"},
+  {t:"Where the Spirit of the Lord is, there is freedom.", r:"2 Corinthians 3:17"}
+];
+function renderVerseOfDay(){
+  const dayIndex = Math.floor(Date.now()/86400000) % VERSES.length;
+  const v = VERSES[dayIndex];
+  document.getElementById('votdQuote').textContent = `“${v.t}”`;
+  document.getElementById('votdRef').textContent = `— ${v.r}`;
+}
+
+/* ============ LOGGING ============ */
+function logWord(){
+  const ch = document.getElementById('wChapter').value.trim();
+  const min = +document.getElementById('wMinutes').value || 0;
+  const lesson = document.getElementById('wLesson').value.trim();
+  if(!ch){ toast('Enter a chapter'); return; }
+  state.word.unshift({date:todayStr(), chapter:ch, minutes:min, lesson});
+  save();
+  document.getElementById('wChapter').value='';
+  document.getElementById('wMinutes').value='';
+  document.getElementById('wLesson').value='';
+  toast('Word logged ✝️');
+  renderAll();
+}
+
+/* ============ PERSISTENT PRAYER TIMER ============ */
+let timerInterval=null, timerRunning=false;
+
+function getTimerState(){
+  const raw = localStorage.getItem('gt_timer');
+  if(!raw) return {running:false, startedAt:0, elapsed:0};
+  try{ return JSON.parse(raw); }catch(e){ return {running:false, startedAt:0, elapsed:0}; }
+}
+function setTimerState(s){ localStorage.setItem('gt_timer', JSON.stringify(s)); }
+
+function currentTimerSeconds(){
+  const s = getTimerState();
+  if(s.running) return Math.floor((Date.now()-s.startedAt)/1000) + s.elapsed;
+  return s.elapsed;
+}
+
+function toggleTimer(){
+  const s = getTimerState();
+  const btn = document.getElementById('pStartBtn');
+  if(!s.running){
+    s.running = true;
+    s.startedAt = Date.now();
+    setTimerState(s);
+    timerRunning = true;
+    btn.textContent = 'Pause';
+    startTimerTick();
+  }else{
+    s.elapsed = currentTimerSeconds();
+    s.running = false;
+    s.startedAt = 0;
+    setTimerState(s);
+    timerRunning = false;
+    btn.textContent = 'Start';
+    clearInterval(timerInterval);
+  }
+}
+
+function startTimerTick(){
+  clearInterval(timerInterval);
+  const tick = () => {
+    document.getElementById('pTimer').textContent = fmtTime(currentTimerSeconds());
+  };
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);
+  timerRunning = false;
+  setTimerState({running:false, startedAt:0, elapsed:0});
+  document.getElementById('pTimer').textContent='00:00';
+  document.getElementById('pStartBtn').textContent='Start';
+}
+
+function fmtTime(s){
+  const m = Math.floor(s/60), sec = s%60;
+  return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+}
+
+function logPrayer(){
+  const mins = Math.round(currentTimerSeconds()/60);
+  const type = document.getElementById('pType').value;
+  const points = document.getElementById('pPoints').value.trim();
+  if(mins < 1){ toast('Pray at least 1 minute'); return; }
+  state.prayer.unshift({date:todayStr(), minutes:mins, type, points});
+  save();
+  resetTimer();
+  document.getElementById('pPoints').value='';
+  toast('Prayer logged 🙏');
+  renderAll();
+}
+
+function logEvang(){
+  const name = document.getElementById('eName').value.trim();
+  const where = document.getElementById('eWhere').value.trim();
+  const shared = document.getElementById('eShared').value.trim();
+  const saved = document.getElementById('eSaved').checked;
+  if(!name){ toast('Enter first name'); return; }
+  state.evang.unshift({date:todayStr(), name, where, shared, saved});
+  save();
+  document.getElementById('eName').value='';
+  document.getElementById('eWhere').value='';
+  document.getElementById('eShared').value='';
+  document.getElementById('eSaved').checked=false;
+  toast(saved ? 'Soul won! 🔥' : 'Outreach logged 🔥');
+  renderAll();
+}
+
+function saveGoals(){
+  state.goals = {
+    word: +document.getElementById('goalWord').value || 1,
+    prayer: +document.getElementById('goalPrayer').value || 15,
+    evang: +document.getElementById('goalEvang').value || 0
+  };
+  save(); renderAll();
+}
+
+/* ============ BACKUP ============ */
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `growtrack-backup-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Backup downloaded ✅');
+}
+
+function importData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!data.word || !data.prayer || !data.evang) throw new Error('bad file');
+      state = data;
+      save();
+      renderAll();
+      toast('Backup restored ✅');
+    }catch(err){
+      toast('Invalid backup file ❌');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function resetAll(){
+  if(confirm('Erase all GrowTrack data?')){
+    localStorage.removeItem(KEY);
+    state = load();
+    renderAll();
+    toast('Data reset');
+  }
+}
+
+/* ============ REMINDER ============ */
+function checkReminder(){
+  const today = todayStr();
+  const dismissed = localStorage.getItem('gt_reminder_dismissed');
+  if(dismissed === today) return;
+  const didSomething =
+    state.word.some(x=>x.date===today) ||
+    state.prayer.some(x=>x.date===today) ||
+    state.evang.some(x=>x.date===today);
+  if(!didSomething){
+    document.getElementById('reminder').classList.add('show');
+  }
+}
+function dismissReminder(){
+  localStorage.setItem('gt_reminder_dismissed', todayStr());
+  document.getElementById('reminder').classList.remove('show');
+}
+
+/* ============ GROWTH SCORE ============ */
+function growthScore(){
+  const gw = state.goals.word || 1;
+  const gp = state.goals.prayer || 15;
+  const ge = state.goals.evang || 1;
+
+  const wToday = state.word.filter(x=>x.date===todayStr()).length;
+  const pToday = todaySum(state.prayer,'minutes');
+  const eToday = state.evang.filter(x=>x.date===todayStr()).length;
+
+  const wScore = Math.min(1, wToday/gw);
+  const pScore = Math.min(1, pToday/gp);
+  const eScore = ge===0 ? 1 : Math.min(1, eToday/ge);
+
+  return Math.round(wScore*40 + pScore*40 + eScore*20);
+}
+function levelFor(score){
+  if(score >= 90) return 'Soul Winner';
+  if(score >= 70) return 'Disciple';
+  if(score >= 45) return 'Faithful';
+  if(score >= 20) return 'Growing';
+  return 'Beginner';
+}
+
+/* ============ RENDER ============ */
+function renderAll(){
+  renderHome();
+  renderWord();
+  renderPrayer();
+  renderEvang();
+  renderProfile();
+}
+
+function renderHome(){
+  document.getElementById('todayDate').textContent =
+    new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+
+  const score = growthScore();
+  document.getElementById('ringScore').textContent = score;
+  const circ = 2*Math.PI*80;
+  document.getElementById('ringFg').style.strokeDashoffset = circ - (circ*score/100);
+  document.getElementById('levelPill').textContent = levelFor(score);
+
+  const wToday = state.word.filter(x=>x.date===todayStr()).length;
+  const pToday = todaySum(state.prayer,'minutes');
+  const eToday = state.evang.filter(x=>x.date===todayStr()).length;
+
+  document.getElementById('homeWord').textContent = wToday + ' ch';
+  document.getElementById('homePrayer').textContent = pToday + ' min';
+  document.getElementById('homeEvang').textContent = eToday + ' reached';
+
+  document.getElementById('homeWordBar').style.width = Math.min(100,(wToday/(state.goals.word||1))*100)+'%';
+  document.getElementById('homePrayerBar').style.width = Math.min(100,(pToday/(state.goals.prayer||15))*100)+'%';
+  document.getElementById('homeEvangBar').style.width = Math.min(100,(eToday/(state.goals.evang||1))*100)+'%';
+
+  // weekly graph
+  const graph = document.getElementById('weekGraph');
+  graph.innerHTML='';
+  const days = ['S','M','T','W','T','F','S'];
+  for(let i=6;i>=0;i--){
+    const d = new Date(Date.now()-i*86400000);
+    const ds = d.toISOString().slice(0,10);
+    const w = state.word.filter(x=>x.date===ds).length;
+    const p = state.prayer.filter(x=>x.date===ds).reduce((a,b)=>a+(+b.minutes||0),0);
+    const e = state.evang.filter(x=>x.date===ds).length;
+    const s = Math.min(1,w/(state.goals.word||1))*40 + Math.min(1,p/(state.goals.prayer||15))*40 + Math.min(1,e/(state.goals.evang||1))*20;
+    const height = Math.max(6, (s/100)*80);
+    graph.innerHTML += `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+      <div style="width:100%;height:${height}px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--gold-light),var(--gold));box-shadow:0 0 8px rgba(245,197,66,.5);"></div>
+      <span style="font-size:10px;color:var(--muted);">${days[d.getDay()]}</span>
+    </div>`;
+  }
+
+  renderVerseOfDay();
+}
+
+function renderWord(){
+  const totalCh = state.word.length;
+  const totalMin = state.word.reduce((a,b)=>a+(+b.minutes||0),0);
+  document.getElementById('wTotalCh').textContent = totalCh;
+  document.getElementById('wTotalMin').textContent = totalMin;
+  document.getElementById('wStreak').textContent = streakOf(state.word);
+
+  const log = document.getElementById('wordLog');
+  log.innerHTML = state.word.slice(0,10).map(x=>
+    `<div class="log-item">
+      <div>
+        <div style="font-weight:700;">${x.chapter}</div>
+        <div class="meta">${x.lesson||'—'}</div>
+      </div>
+      <div class="meta">${x.date} · ${x.minutes}m</div>
+    </div>`
+  ).join('') || '<p class="muted">No readings yet.</p>';
+}
+
+function renderPrayer(){
+  // restore timer UI
+  const s = getTimerState();
+  document.getElementById('pTimer').textContent = fmtTime(currentTimerSeconds());
+  document.getElementById('pStartBtn').textContent = s.running ? 'Pause' : 'Start';
+  if(s.running) startTimerTick();
+
+  const totalMin = state.prayer.reduce((a,b)=>a+(+b.minutes||0),0);
+  document.getElementById('pTotalH').textContent = (totalMin/60).toFixed(1);
+  document.getElementById('pStreak').textContent = streakOf(state.prayer);
+
+  const log = document.getElementById('prayerLog');
+  log.innerHTML = state.prayer.slice(0,10).map(x=>
+    `<div class="log-item">
+      <div>
+        <div style="font-weight:700;">${x.type}</div>
+        <div class="meta">${x.points||'—'}</div>
+      </div>
+      <div class="meta">${x.date} · ${x.minutes}m</div>
+    </div>`
+  ).join('') || '<p class="muted">No prayer logged yet.</p>';
+}
+
+function renderEvang(){
+  document.getElementById('eReached').textContent = state.evang.length;
+  document.getElementById('eSavedTotal').textContent = state.evang.filter(x=>x.saved).length;
+
+  const log = document.getElementById('evangLog');
+  log.innerHTML = state.evang.slice(0,10).map(x=>
+    `<div class="log-item">
+      <div>
+        <div style="font-weight:700;">${x.name} ${x.saved?'🔥':''}</div>
+        <div class="meta">${x.where||'—'} · ${x.shared||'—'}</div>
+      </div>
+      <div class="meta">${x.date}</div>
+    </div>`
+  ).join('') || '<p class="muted">No outreach logged yet.</p>';
+}
+
+function renderProfile(){
+  document.getElementById('goalWord').value = state.goals.word;
+  document.getElementById('goalPrayer').value = state.goals.prayer;
+  document.getElementById('goalEvang').value = state.goals.evang;
+  document.getElementById('profileLevel').textContent = levelFor(growthScore());
+
+  const grid = document.getElementById('calGrid');
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const first = new Date(y,m,1).getDay();
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  const activeDays = new Set([
+    ...state.word.map(x=>x.date),
+    ...state.prayer.map(x=>x.date),
+    ...state.evang.map(x=>x.date)
+  ]);
+  let html = '';
+  ['S','M','T','W','T','F','S'].forEach(d=>{
+    html += `<div class="cal-cell" style="background:transparent;color:var(--gold-light);font-weight:700;">${d}</div>`;
+  });
+  for(let i=0;i<first;i++) html += `<div></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cls = 'cal-cell' + (activeDays.has(ds)?' active':'') + (ds===todayStr()?' today':'');
+    html += `<div class="${cls}">${d}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+renderAll();
+setTimeout(checkReminder, 1500);
+</script>
+</body>
+</html>
